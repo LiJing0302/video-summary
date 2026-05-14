@@ -11,14 +11,14 @@
 
 </div>
 
-> 🎬 One-stop video content extraction and copywriting analysis tool. Download videos, smart subtitle extraction (embedded/burned/audio), and analyze scripts using three AI frameworks.
+> 🎬 One-stop video content extraction and copywriting analysis tool. Download videos, extract subtitle streams first, then fall back to faster-whisper audio transcription and PaddleOCR burned subtitle recognition.
 
 ## ✨ Features
 
 | Stage | Function | Description |
 |-------|----------|-------------|
 | 1️⃣ | **Video Download** | Download from Bilibili/YouTube/Douyin (yt-dlp + custom downloader) |
-| 2️⃣ | **Smart Subtitle Extraction** | Three-tier priority: Embedded → OCR (RapidOCR) → ASR (FunASR/Whisper) |
+| 2️⃣ | **Smart Subtitle Extraction** | Three-tier priority: Subtitle Stream → faster-whisper → OCR (PaddleOCR fallback) |
 | 3️⃣ | **Smart Correction** | Context-based auto-correction of transcription errors |
 | 4️⃣ | **Three-Dimensional Analysis** | TextContent + Viral + Brainstorming |
 
@@ -36,14 +36,14 @@ ffmpeg -version
 # 3. Python dependencies
 pip install pysrt python-dotenv
 
-# 4. FunASR (Recommended for Chinese, lightweight & accurate)
+# 4. faster-whisper (main ASR path)
+pip install faster-whisper
+
+# 5. PaddleOCR (for burned subtitle detection)
+pip install paddleocr==2.10.0 paddlepaddle
+
+# 6. Optional: FunASR (legacy alternative)
 pip install funasr modelscope
-
-# 5. RapidOCR (ONNX lightweight, for burned subtitle detection)
-pip install rapidocr-onnxruntime
-
-# 6. Whisper (Alternative for English/multilingual)
-pip install openai-whisper
 
 # 7. requests (for Douyin download)
 pip install requests
@@ -68,11 +68,11 @@ The skill automatically selects the best extraction method:
 ```
 Video Input
     ↓
-[1️⃣ Embedded Subtitle] ──→ Detected ──→ Direct Extract (Highest Accuracy)
+[1️⃣ Subtitle Stream] ──→ Detected ──→ Direct Extract (Highest Accuracy)
     ↓ Not detected
-[2️⃣ Burned Subtitle OCR] ──→ RapidOCR Frame Sampling ──→ Detected ──→ Full Video OCR
+[2️⃣ Audio Transcription] ──→ faster-whisper ──→ Generated → Output SRT
     ↓ Not detected
-[3️⃣ Audio Transcription] ──→ FunASR (Chinese optimized) / Whisper (Multilingual)
+[3️⃣ Burned Subtitle OCR] ──→ PaddleOCR Frame Sampling ──→ Detected ──→ Full Video OCR
     ↓
 Output SRT Subtitles
 ```
@@ -81,24 +81,25 @@ Output SRT Subtitles
 
 | Tier | Method | Use Case | Accuracy | Speed |
 |------|--------|----------|----------|-------|
-| **L1** | Embedded Extract | Video has subtitle stream | ⭐⭐⭐⭐⭐ | ⚡ Fastest |
-| **L2** | RapidOCR | Subtitles burned into video | ⭐⭐⭐⭐ | 🚀 Fast |
-| **L3** | FunASR Nano | Chinese audio transcription | ⭐⭐⭐⭐ | � Medium |
-| **L3** | Whisper | English/multilingual audio | ⭐⭐⭐ | 🐢 Medium |
+| **L1** | Subtitle Stream Extract | Video has subtitle stream | ⭐⭐⭐⭐⭐ | ⚡ Fastest |
+| **L2** | faster-whisper | No subtitle stream, speech-driven subtitle generation | ⭐⭐⭐⭐ | 🚀 Fast |
+| **L3** | PaddleOCR | Subtitles burned into video | ⭐⭐⭐ | 🐢 Slow |
 
 ### Tech Stack
 
-- **RapidOCR (ONNX)**: Lightweight OCR for burned subtitle detection
-  - 🚀 Lightweight: ONNX Runtime, no GPU required
-  - 🎯 Cross-platform: Windows/Linux/Mac
-  - 📦 Easy deploy: Single pip install
-  - ✨ High accuracy: Based on PaddleOCR
+- **Subtitle Stream Extract**: Best source when present
+  - 🎯 Highest accuracy: Uses the container's own subtitle timing
+  - ⚡ Fastest: No OCR or ASR inference required
 
-- **FunASR Nano**: Alibaba open-source Chinese ASR model
-  - 🚀 Lightweight: ~100MB vs Whisper Large ~1.5GB
-  - 🎯 Chinese optimized: Better than Whisper for Chinese
-  - ⏱️ Timestamp: Word-level timestamps
-  - 💨 Fast: Runs well on CPU
+- **faster-whisper**: Main ASR engine
+  - 🎯 Mature timestamps: Stable segment timing for subtitle generation
+  - 💻 Good local performance: Works well on CPU and Apple Silicon MPS
+  - 🧩 Simple deployment: Easier than full cloud ASR integration
+
+- **PaddleOCR**: OCR fallback for burned subtitles
+  - 🎯 Useful when text is already on screen
+  - 📦 Mature OCR ecosystem
+  - ⏱️ Slower than ASR because it needs repeated frame sampling
 
 ## �📊 Three-Dimensional Analysis Framework
 
@@ -124,7 +125,7 @@ video-copy-analyzer/
 ├── SKILL.md                          # Core skill instructions
 ├── scripts/
 │   ├── download_douyin.py            # Douyin video downloader (watermark-free)
-│   ├── extract_subtitle_funasr.py    # Smart subtitle extraction (FunASR + RapidOCR)
+│   ├── extract_subtitle_funasr.py    # Smart subtitle extraction (stream + faster-whisper + PaddleOCR)
 │   ├── extract_subtitle.py           # Whisper-based extraction
 │   ├── transcribe_audio.py           # Audio transcription script
 │   └── check_environment.py          # Environment verification

@@ -29,8 +29,8 @@ pip install yt-dlp requests pysrt python-dotenv
 # 2. FunASR（核心 ASR 引擎，中文语音转录）
 pip install funasr modelscope torch torchaudio
 
-# 3. RapidOCR（烧录字幕识别，可选）
-pip install rapidocr-onnxruntime
+# 3. PaddleOCR（烧录字幕识别）
+pip install paddleocr==2.10.0 paddlepaddle
 ```
 
 ### ⚠️ FunASR 首次运行注意事项
@@ -57,7 +57,7 @@ python scripts/check_environment.py
 yt-dlp --version
 ffmpeg -version
 python -c "from funasr import AutoModel; print('FunASR OK')"
-python -c "from rapidocr_onnxruntime import RapidOCR; print('RapidOCR OK')"
+python -c "from paddleocr import PaddleOCR; print('PaddleOCR OK')"
 ```
 
 ## 首次使用设置
@@ -145,7 +145,7 @@ python3 -u /tmp/run_funasr.py 2>&1 | tee /tmp/funasr_output.log
 | 优先级 | 方法 | 适用场景 | 准确度 | 速度 |
 |--------|------|---------|--------|------|
 | L1 | 内嵌字幕提取 | 视频自带字幕流 | ⭐⭐⭐⭐⭐ | ⚡ 极快 |
-| L2 | RapidOCR 烧录字幕识别 | 字幕烧录在画面中 | ⭐⭐⭐⭐ | 🚀 快 |
+| L2 | PaddleOCR 烧录字幕识别 | 字幕烧录在画面中 | ⭐⭐⭐⭐⭐ | 🚀 快 |
 | L3 | FunASR 语音转录 | 无字幕，纯语音 | ⭐⭐⭐⭐ | ⚡ 极快 |
 
 ---
@@ -293,7 +293,7 @@ python3 -u /tmp/run_funasr.py 2>&1 | tee /tmp/funasr_output.log
 | 文件 | 说明 | 状态 |
 |------|------|------|
 | [download_douyin.py](scripts/download_douyin.py) | 抖音视频下载脚本 | ✅ 可用 |
-| [extract_subtitle_funasr.py](scripts/extract_subtitle_funasr.py) | 智能字幕提取（FunASR + RapidOCR） | ✅ 可用 |
+| [extract_subtitle_funasr.py](scripts/extract_subtitle_funasr.py) | 智能字幕提取（FunASR + PaddleOCR） | ✅ 可用 |
 | [check_environment.py](scripts/check_environment.py) | 环境依赖检测 | ✅ 可用 |
 | [analysis-frameworks.md](references/analysis-frameworks.md) | 三个分析框架详解 | ✅ 参考 |
 

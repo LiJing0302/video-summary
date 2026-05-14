@@ -1,0 +1,74 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+        HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
+        HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
+        ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
+        NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
+        http_proxy: ${http_proxy:-http://host.docker.internal:7890}
+        https_proxy: ${https_proxy:-http://host.docker.internal:7890}
+        all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
+        no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+    env_file:
+      - .env
+    environment:
+      APP_DATA_DIR: /data/app_data
+      MODEL_CACHE_DIR: /data/model_cache
+      NEXT_TELEMETRY_DISABLED: "1"
+      HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
+      HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
+      ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
+      http_proxy: ${http_proxy:-http://host.docker.internal:7890}
+      https_proxy: ${https_proxy:-http://host.docker.internal:7890}
+      all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
+      no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./app_data:/data/app_data
+      - model_cache:/data/model_cache
+    command: ["npm", "run", "start"]
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+      args:
+        APT_MIRROR: ${APT_MIRROR:-http://mirrors.tuna.tsinghua.edu.cn/debian}
+        APT_SECURITY_MIRROR: ${APT_SECURITY_MIRROR:-http://mirrors.tuna.tsinghua.edu.cn/debian-security}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+        HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
+        HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
+        ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
+        NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
+        http_proxy: ${http_proxy:-http://host.docker.internal:7890}
+        https_proxy: ${https_proxy:-http://host.docker.internal:7890}
+        all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
+        no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+    env_file:
+      - .env
+    environment:
+      APP_DATA_DIR: /data/app_data
+      MODEL_CACHE_DIR: /data/model_cache
+      PYTHONUNBUFFERED: "1"
+      HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
+      HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
+      ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
+      http_proxy: ${http_proxy:-http://host.docker.internal:7890}
+      https_proxy: ${https_proxy:-http://host.docker.internal:7890}
+      all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
+      no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+    volumes:
+      - ./app_data:/data/app_data
+      - model_cache:/data/model_cache
+    command: ["python3", "/app/worker/scripts/process_jobs.py", "--watch"]
+
+volumes:
+  model_cache:

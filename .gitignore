@@ -23,6 +23,14 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Runtime data
+app_data/
+web/.next/
+model_cache/
+*.log
+*.sqlite
+*.db
+
 # Video files (don't commit large media)
 *.mp4
 *.mkv
@@ -33,3 +41,5 @@ Thumbs.db
 # Temporary
 *.tmp
 *.temp
+
+node_modules/

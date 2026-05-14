@@ -88,6 +88,7 @@ def check_burned_subtitle(frame_path: str) -> bool:
         return False
     except ImportError:
         print("⚠️ PaddleOCR 未安装，跳过烧录字幕检测")
+        print("   安装命令: pip install paddleocr==2.10.0 paddlepaddle")
         return False
     except Exception as e:
         print(f"⚠️ OCR 检测失败: {e}")

@@ -11,14 +11,14 @@
 
 </div>
 
-> 🎬 一站式视频内容提取与文案分析工具。下载视频、智能字幕提取（内嵌/烧录/语音）、三维度 AI 框架分析文案。
+> 🎬 一站式视频内容提取与文案分析工具。下载视频后优先提取字幕流，其次使用 faster-whisper 生成字幕，最后再用 PaddleOCR 兜底识别烧录字幕。
 
 ## ✨ 功能特性
 
 | 阶段 | 功能 | 说明 |
 |------|------|------|
 | 1️⃣ | **视频下载** | 支持 B站/YouTube/抖音（yt-dlp + 专用下载器） |
-| 2️⃣ | **智能字幕提取** | 三层优先级：内嵌字幕 → OCR识别 → 语音转录 |
+| 2️⃣ | **智能字幕提取** | 三层优先级：字幕流 → faster-whisper → OCR 兜底 |
 | 3️⃣ | **智能校正** | 基于上下文自动校正转录错误 |
 | 4️⃣ | **三维度分析** | TextContent + Viral + Brainstorming |
 
@@ -36,14 +36,14 @@ ffmpeg -version
 # 3. Python 基础依赖
 pip install pysrt python-dotenv
 
-# 4. FunASR（中文语音转录，推荐，轻量且效果好）
+# 4. faster-whisper（主 ASR 方案）
+pip install faster-whisper
+
+# 5. PaddleOCR（用于烧录字幕识别）
+pip install paddleocr==2.10.0 paddlepaddle
+
+# 6. FunASR（历史备选方案）
 pip install funasr modelscope
-
-# 5. RapidOCR（ONNX轻量版，用于烧录字幕识别）
-pip install rapidocr-onnxruntime
-
-# 6. Whisper（英文/多语言备选方案）
-pip install openai-whisper
 
 # 7. requests（抖音下载需要）
 pip install requests
@@ -68,11 +68,11 @@ Skill 会自动选择最佳提取方案：
 ```
 视频输入
     ↓
-[1️⃣ 内嵌字幕检测] ──→ 检测到字幕流 ──→ 直接提取（准确度最高）
+[1️⃣ 字幕流检测] ──→ 检测到字幕流 ──→ 直接提取（准确度最高）
     ↓ 未检测到
-[2️⃣ 烧录字幕检测] ──→ RapidOCR 采样帧识别 ──→ 检测到文字 ──→ 全视频 OCR 提取
+[2️⃣ 语音转录] ──→ faster-whisper ──→ 生成 SRT
     ↓ 未检测到
-[3️⃣ 语音转录] ──→ FunASR（中文优化）/ Whisper（多语言）
+[3️⃣ 烧录字幕检测] ──→ PaddleOCR 采样帧识别 ──→ 检测到文字 ──→ 全视频 OCR 提取
     ↓
 输出 SRT 字幕
 ```
@@ -81,24 +81,25 @@ Skill 会自动选择最佳提取方案：
 
 | 层级 | 方法 | 适用场景 | 准确度 | 速度 |
 |------|------|---------|--------|------|
-| **L1** | 内嵌字幕提取 | 视频自带字幕流 | ⭐⭐⭐⭐⭐ | ⚡ 极快 |
-| **L2** | RapidOCR 烧录识别 | 字幕烧录在画面中 | ⭐⭐⭐⭐ | 🚀 快 |
-| **L3** | FunASR Nano | 中文语音转录 | ⭐⭐⭐⭐ | 🐢 中等 |
-| **L3** | Whisper | 英文/多语言语音 | ⭐⭐⭐ | 🐢 中等 |
+| **L1** | 字幕流提取 | 视频自带字幕流 | ⭐⭐⭐⭐⭐ | ⚡ 极快 |
+| **L2** | faster-whisper | 无字幕流时的语音转字幕 | ⭐⭐⭐⭐ | 🚀 快 |
+| **L3** | PaddleOCR 烧录识别 | 字幕烧录在画面中 | ⭐⭐⭐ | 🐢 慢 |
 
 ### 技术栈说明
 
-- **RapidOCR (ONNX)**: 用于检测和提取烧录在视频画面中的字幕
-  - 🚀 轻量级：ONNX Runtime 推理，无需 GPU
-  - 🎯 跨平台：Windows/Linux/Mac 均支持
-  - 📦 易部署：单 pip 安装，无复杂依赖
-  - ✨ 高精度：基于 PaddleOCR 模型优化
+- **字幕流提取**：有就优先用
+  - 🎯 准确度最高：直接使用容器里的字幕时间轴
+  - ⚡ 速度最快：无需 OCR 或 ASR 推理
 
-- **FunASR Nano**: 阿里开源中文语音识别模型
-  - 🚀 轻量级：~100MB vs Whisper Large ~1.5GB
-  - 🎯 中文优化：针对中文语音专门训练，效果优于 Whisper
-  - ⏱️ 时间戳：支持字级别时间戳
-  - 💨 速度快：CPU 上也能快速运行
+- **faster-whisper**：主 ASR 引擎
+  - 🎯 时间戳成熟：句段时间轴稳定，适合生成字幕
+  - 💻 本地友好：CPU 和 Apple Silicon MPS 都可运行
+  - 🧩 工程化简单：比外部云 ASR 更容易接入本地流程
+
+- **PaddleOCR**：烧录字幕兜底
+  - 🎯 适合画面中已烧录文字的情况
+  - 📦 OCR 生态成熟
+  - ⏱️ 因为要反复抽帧，整体会比 ASR 更慢
 
 ## 📊 三维度分析框架
 
@@ -124,7 +125,7 @@ video-copy-analyzer/
 ├── SKILL.md                          # 核心技能说明
 ├── scripts/
 │   ├── download_douyin.py            # 抖音视频下载（无水印）
-│   ├── extract_subtitle_funasr.py    # 智能字幕提取（FunASR + RapidOCR）
+│   ├── extract_subtitle_funasr.py    # 智能字幕提取（字幕流 + faster-whisper + PaddleOCR）
 │   ├── extract_subtitle.py           # 基于 Whisper 的提取
 │   ├── transcribe_audio.py           # 音频转录脚本
 │   └── check_environment.py          # 环境检测脚本

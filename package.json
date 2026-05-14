@@ -1,0 +1,13 @@
+{
+  "name": "video-analysis-platform",
+  "private": true,
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "worker:process": "./.venv/bin/python worker/scripts/process_jobs.py",
+    "dev": "npm --workspace web run dev",
+    "build": "npm --workspace web run build",
+    "lint": "npm --workspace web run lint"
+  }
+}
