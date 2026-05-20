@@ -1,7 +1,9 @@
-FROM node:22-bookworm-slim
+ARG NODE_BASE_IMAGE=node:22-bookworm-slim
+FROM ${NODE_BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV APP_TMP_DIR=/tmp/video-copy-analyzer
 
 ARG NPM_REGISTRY=https://registry.npmjs.org
 ARG HTTP_PROXY

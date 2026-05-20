@@ -1,72 +1,78 @@
 services:
   web:
+    init: true
     build:
       context: .
       dockerfile: docker/web.Dockerfile
       args:
+        NODE_BASE_IMAGE: ${NODE_BASE_IMAGE:-node:22-bookworm-slim}
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
-        HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
-        HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
-        ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
-        NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
-        http_proxy: ${http_proxy:-http://host.docker.internal:7890}
-        https_proxy: ${https_proxy:-http://host.docker.internal:7890}
-        all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
-        no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
-    env_file:
-      - .env
+        HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+        HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+        ALL_PROXY: ${CONTAINER_ALL_PROXY:-}
+        NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
+        http_proxy: ${CONTAINER_HTTP_PROXY:-}
+        https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+        all_proxy: ${CONTAINER_ALL_PROXY:-}
+        no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
     environment:
       APP_DATA_DIR: /data/app_data
       MODEL_CACHE_DIR: /data/model_cache
+      APP_TMP_DIR: /tmp/video-copy-analyzer
+      DISABLE_LLM_ANALYSIS: "1"
       NEXT_TELEMETRY_DISABLED: "1"
-      HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
-      HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
-      ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
-      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
-      http_proxy: ${http_proxy:-http://host.docker.internal:7890}
-      https_proxy: ${https_proxy:-http://host.docker.internal:7890}
-      all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
-      no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+      HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+      HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+      ALL_PROXY: ${CONTAINER_ALL_PROXY:-}
+      NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
+      http_proxy: ${CONTAINER_HTTP_PROXY:-}
+      https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+      all_proxy: ${CONTAINER_ALL_PROXY:-}
+      no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:
-      - ./app_data:/data/app_data
+      - ${APP_DATA_BIND:-./app_data}:/data/app_data
       - model_cache:/data/model_cache
     command: ["npm", "run", "start"]
 
   worker:
+    init: true
+    platform: ${WORKER_PLATFORM:-linux/amd64}
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
       args:
+        PYTHON_BASE_IMAGE: ${PYTHON_BASE_IMAGE:-python:3.11-slim-bookworm}
         APT_MIRROR: ${APT_MIRROR:-http://mirrors.tuna.tsinghua.edu.cn/debian}
         APT_SECURITY_MIRROR: ${APT_SECURITY_MIRROR:-http://mirrors.tuna.tsinghua.edu.cn/debian-security}
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
         TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
-        HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
-        HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
-        ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
-        NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
-        http_proxy: ${http_proxy:-http://host.docker.internal:7890}
-        https_proxy: ${https_proxy:-http://host.docker.internal:7890}
-        all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
-        no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
-    env_file:
-      - .env
+        HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+        HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+        ALL_PROXY: ${CONTAINER_ALL_PROXY:-}
+        NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
+        http_proxy: ${CONTAINER_HTTP_PROXY:-}
+        https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+        all_proxy: ${CONTAINER_ALL_PROXY:-}
+        no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
     environment:
       APP_DATA_DIR: /data/app_data
       MODEL_CACHE_DIR: /data/model_cache
+      APP_TMP_DIR: /tmp/video-copy-analyzer
+      DISABLE_LLM_ANALYSIS: "1"
       PYTHONUNBUFFERED: "1"
-      HTTP_PROXY: ${HTTP_PROXY:-http://host.docker.internal:7890}
-      HTTPS_PROXY: ${HTTPS_PROXY:-http://host.docker.internal:7890}
-      ALL_PROXY: ${ALL_PROXY:-socks5://host.docker.internal:7890}
-      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,.local}
-      http_proxy: ${http_proxy:-http://host.docker.internal:7890}
-      https_proxy: ${https_proxy:-http://host.docker.internal:7890}
-      all_proxy: ${all_proxy:-socks5://host.docker.internal:7890}
-      no_proxy: ${no_proxy:-localhost,127.0.0.1,.local}
+      WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-10}
+      HTTP_PROXY: ${CONTAINER_HTTP_PROXY:-}
+      HTTPS_PROXY: ${CONTAINER_HTTPS_PROXY:-}
+      ALL_PROXY: ${CONTAINER_ALL_PROXY:-}
+      NO_PROXY: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
+      http_proxy: ${CONTAINER_HTTP_PROXY:-}
+      https_proxy: ${CONTAINER_HTTPS_PROXY:-}
+      all_proxy: ${CONTAINER_ALL_PROXY:-}
+      no_proxy: ${CONTAINER_NO_PROXY:-localhost,127.0.0.1,.local}
     volumes:
-      - ./app_data:/data/app_data
+      - ${APP_DATA_BIND:-./app_data}:/data/app_data
       - model_cache:/data/model_cache
     command: ["python3", "/app/worker/scripts/process_jobs.py", "--watch"]
 

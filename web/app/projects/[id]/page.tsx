@@ -42,15 +42,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <main className="site-shell">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Project Detail</p>
-          <h2>{project.title}</h2>
-        </div>
-        <Link href="/" className="secondary-button">
-          返回首页
-        </Link>
-      </div>
       <ProjectPlayer viewModel={viewModel} />
     </main>
   );

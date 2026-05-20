@@ -1,9 +1,11 @@
-FROM python:3.11-slim-bookworm
+ARG PYTHON_BASE_IMAGE=python:3.11-slim-bookworm
+FROM ${PYTHON_BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
 ENV APP_DATA_DIR=/data/app_data
 ENV MODEL_CACHE_DIR=/data/model_cache
+ENV APP_TMP_DIR=/tmp/video-copy-analyzer
 
 ARG APT_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/debian
 ARG APT_SECURITY_MIRROR=http://mirrors.tuna.tsinghua.edu.cn/debian-security
@@ -34,6 +36,9 @@ RUN sed -i "s|http://deb.debian.org/debian|${APT_MIRROR}|g; s|http://security.de
     ffmpeg \
     fonts-dejavu-core \
     ca-certificates \
+    libglib2.0-0 \
+    libgl1 \
+    libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} \
@@ -48,6 +53,7 @@ RUN pip install --no-cache-dir --index-url ${TORCH_INDEX_URL} \
 
 RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} \
     funasr \
+    faster-whisper \
     modelscope \
     paddleocr==2.10.0 \
     paddlepaddle
